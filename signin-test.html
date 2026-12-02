@@ -1,0 +1,28 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign-in check</title></head>
+<body style="font-family:system-ui;background:#f4f7fb;color:#02346F;display:flex;justify-content:center;padding:40px 16px">
+<div style="background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(2,52,111,.12);padding:32px;max-width:420px;width:100%">
+<h1 style="font-size:18px;margin:0 0 16px">فحص تسجيل الدخول / Sign-in check</h1>
+<input id="email" type="email" placeholder="Email" style="display:block;width:100%;padding:12px;margin:8px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:8px">
+<input id="pw" type="password" placeholder="Password" style="display:block;width:100%;padding:12px;margin:8px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:8px">
+<button id="btn" style="padding:12px 24px;background:#039DA9;color:#fff;border:0;border-radius:8px;font-size:16px;width:100%">تحقق / Check</button>
+<p id="msg" style="line-height:1.7"></p>
+</div>
+<script>
+document.getElementById('btn').onclick = async function () {
+  var msg = document.getElementById('msg');
+  msg.textContent = '...';
+  try {
+    var r = await fetch('https://peaoytjmcexqdmetcfjr.supabase.co/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { 'apikey': 'sb_publishable_r0SsWEXR5xH9_vEtSKXx1w_Q5C55hxm', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: document.getElementById('email').value.trim(), password: document.getElementById('pw').value })
+    });
+    var j = await r.json();
+    msg.textContent = r.ok && j.access_token ? 'SIGNIN_OK' : ('SIGNIN_FAIL: ' + (j.error_description || j.msg || r.status));
+  } catch (e) { msg.textContent = 'SIGNIN_FAIL: network'; }
+};
+</script>
+</body>
+</html>
