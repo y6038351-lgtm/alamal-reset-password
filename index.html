@@ -20,10 +20,16 @@
 var sb = supabase.createClient('https://peaoytjmcexqdmetcfjr.supabase.co', 'sb_publishable_r0SsWEXR5xH9_vEtSKXx1w_Q5C55hxm');
 var msg = document.getElementById('msg');
 (async function () {
-  var h = new URLSearchParams(location.hash.slice(1));
-  var at = h.get('access_token'), rt = h.get('refresh_token');
-  if (!at) { msg.textContent = 'الرابط غير صالح أو منتهي. اطلب رابطا جديدا. / The link is invalid or expired. Ask for a new one.'; return; }
-  var r = await sb.auth.setSession({ access_token: at, refresh_token: rt || at });
+  var r = null;
+  var code = new URLSearchParams(location.search).get('code');
+  if (code) {
+    r = await sb.auth.exchangeCodeForSession(code);
+  } else {
+    var h = new URLSearchParams(location.hash.slice(1));
+    var at = h.get('access_token'), rt = h.get('refresh_token');
+    if (at) r = await sb.auth.setSession({ access_token: at, refresh_token: rt || at });
+  }
+  if (!r) { msg.textContent = 'الرابط غير صالح أو منتهي. اطلب رابطا جديدا. / The link is invalid or expired. Ask for a new one.'; return; }
   if (r.error) { msg.textContent = 'انتهت صلاحية الرابط. اطلب رابطا جديدا. / The link expired. Ask for a new one.'; return; }
   msg.textContent = 'الرابط سليم. اكتب كلمة السر الجديدة (نفس التي حفظتها في الخزنة). / Link OK. Type your new password (the one you saved in the vault).';
   document.getElementById('form').style.display = 'block';
