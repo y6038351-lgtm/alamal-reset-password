@@ -4,36 +4,77 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>عيادة الأمل - تعيين كلمة السر | Al Amal Clinic - Set Password</title>
+<meta name="robots" content="noindex">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#f4f7fb;color:#02346F;margin:0;display:flex;justify-content:center;padding:40px 16px}
+  .card{background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(2,52,111,.12);padding:32px;max-width:420px;width:100%}
+  h1{font-size:20px;margin:0 0 4px}
+  h2{font-size:16px;color:#039DA9;margin:0 0 20px;font-weight:600}
+  #msg{margin:12px 0;line-height:1.7;font-size:15px}
+  input[type=password]{display:block;width:100%;padding:12px;margin:8px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:8px;font-size:15px}
+  button{padding:12px 24px;background:#039DA9;color:#fff;border:0;border-radius:8px;font-size:16px;cursor:pointer;width:100%}
+</style>
 </head>
-<body style="font-family:system-ui,sans-serif;max-width:440px;margin:48px auto;padding:0 16px;line-height:1.8;background:#F4F6F8;color:#02346F">
-<h2 style="margin-bottom:4px">عيادة الأمل للعلاج الطبيعي</h2>
-<p style="margin-top:0;color:#039DA9">Al Amal Physiotherapy Clinic</p>
-<h3>تعيين كلمة سر جديدة <span style="font-weight:normal;color:#666">/ Set a new password</span></h3>
-<p id="msg">جاري التحقق من الرابط... / Checking your link...</p>
-<div id="form" style="display:none">
-<input id="p1" type="password" placeholder="كلمة السر الجديدة / New password" style="display:block;width:100%;padding:12px;margin:8px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:8px">
-<input id="p2" type="password" placeholder="تأكيد كلمة السر / Confirm password" style="display:block;width:100%;padding:12px;margin:8px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:8px">
-<button onclick="go()" style="padding:12px 24px;background:#039DA9;color:#fff;border:0;border-radius:8px;font-size:16px;cursor:pointer">حفظ كلمة السر / Save password</button>
+<body>
+<div class="card">
+  <h1>عيادة الأمل للعلاج الطبيعي</h1>
+  <h2>Al Amal Physiotherapy Clinic</h2>
+  <p style="margin:0 0 8px;font-weight:600">تعيين كلمة سر جديدة / Set a new password</p>
+  <p id="msg">جاري التحقق... / Checking...</p>
+  <div id="start" style="display:none">
+    <button onclick="start()">متابعة لتعيين كلمة السر / Continue to set password</button>
+  </div>
+  <div id="form" style="display:none">
+    <input id="p1" type="password" placeholder="كلمة السر الجديدة / New password">
+    <input id="p2" type="password" placeholder="تأكيد كلمة السر / Confirm password">
+    <button onclick="go()">حفظ كلمة السر / Save password</button>
+  </div>
 </div>
 <script>
 var sb = supabase.createClient('https://peaoytjmcexqdmetcfjr.supabase.co', 'sb_publishable_r0SsWEXR5xH9_vEtSKXx1w_Q5C55hxm');
 var msg = document.getElementById('msg');
+var q = new URLSearchParams(location.search);
+var tokenHash = q.get('token_hash');
+var ready = false;
+
 (async function () {
-  var r = null;
-  var code = new URLSearchParams(location.search).get('code');
-  if (code) {
-    r = await sb.auth.exchangeCodeForSession(code);
-  } else {
+  try {
+    if (tokenHash) {
+      msg.textContent = 'الرابط جاهز. اضغط "متابعة" عشان تكمل. / Link ready. Tap Continue to proceed.';
+      document.getElementById('start').style.display = 'block';
+      return;
+    }
+    var code = q.get('code');
+    if (code) {
+      var r1 = await sb.auth.exchangeCodeForSession(code);
+      if (!r1.error) return showForm();
+    }
     var h = new URLSearchParams(location.hash.slice(1));
     var at = h.get('access_token'), rt = h.get('refresh_token');
-    if (at) r = await sb.auth.setSession({ access_token: at, refresh_token: rt || at });
+    if (at) {
+      var r2 = await sb.auth.setSession({ access_token: at, refresh_token: rt || at });
+      if (!r2.error) return showForm();
+    }
+    msg.textContent = 'الرابط غير صالح أو منتهي. اطلب رابطا جديدا. / The link is invalid or expired. Ask for a new one.';
+  } catch (e) {
+    msg.textContent = 'حصل خطأ. اطلب رابطا جديدا. / Something went wrong. Ask for a new link.';
   }
-  if (!r) { msg.textContent = 'الرابط غير صالح أو منتهي. اطلب رابطا جديدا. / The link is invalid or expired. Ask for a new one.'; return; }
-  if (r.error) { msg.textContent = 'انتهت صلاحية الرابط. اطلب رابطا جديدا. / The link expired. Ask for a new one.'; return; }
+})();
+
+async function start() {
+  msg.textContent = 'جاري التحقق... / Checking...';
+  document.getElementById('start').style.display = 'none';
+  var r = await sb.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' });
+  if (r.error) { msg.textContent = 'الرابط غير صالح أو منتهي. اطلب رابطا جديدا. / The link is invalid or expired. Ask for a new one.'; return; }
+  showForm();
+}
+
+function showForm() {
   msg.textContent = 'الرابط سليم. اكتب كلمة السر الجديدة (نفس التي حفظتها في الخزنة). / Link OK. Type your new password (the one you saved in the vault).';
   document.getElementById('form').style.display = 'block';
-})();
+}
+
 async function go() {
   var p1 = document.getElementById('p1').value, p2 = document.getElementById('p2').value;
   if (p1.length < 6) { msg.textContent = 'كلمة السر 6 أحرف على الأقل. / Password must be at least 6 characters.'; return; }
