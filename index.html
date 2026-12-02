@@ -1,0 +1,40 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>عيادة الأمل - تعيين كلمة السر | Al Amal Clinic - Set Password</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body style="font-family:system-ui,sans-serif;max-width:440px;margin:48px auto;padding:0 16px;line-height:1.8;background:#F4F6F8;color:#02346F">
+<h2 style="margin-bottom:4px">عيادة الأمل للعلاج الطبيعي</h2>
+<p style="margin-top:0;color:#039DA9">Al Amal Physiotherapy Clinic</p>
+<h3>تعيين كلمة سر جديدة <span style="font-weight:normal;color:#666">/ Set a new password</span></h3>
+<p id="msg">جاري التحقق من الرابط... / Checking your link...</p>
+<div id="form" style="display:none">
+<input id="p1" type="password" placeholder="كلمة السر الجديدة / New password" style="display:block;width:100%;padding:12px;margin:8px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:8px">
+<input id="p2" type="password" placeholder="تأكيد كلمة السر / Confirm password" style="display:block;width:100%;padding:12px;margin:8px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:8px">
+<button onclick="go()" style="padding:12px 24px;background:#039DA9;color:#fff;border:0;border-radius:8px;font-size:16px;cursor:pointer">حفظ كلمة السر / Save password</button>
+</div>
+<script>
+var sb = supabase.createClient('https://peaoytjmcexqdmetcfjr.supabase.co', 'sb_publishable_r0SsWEXR5xH9_vEtSKXx1w_Q5C55hxm');
+var msg = document.getElementById('msg');
+(async function () {
+  var h = new URLSearchParams(location.hash.slice(1));
+  var at = h.get('access_token'), rt = h.get('refresh_token');
+  if (!at) { msg.textContent = 'الرابط غير صالح أو منتهي. اطلب رابطا جديدا. / The link is invalid or expired. Ask for a new one.'; return; }
+  var r = await sb.auth.setSession({ access_token: at, refresh_token: rt || at });
+  if (r.error) { msg.textContent = 'انتهت صلاحية الرابط. اطلب رابطا جديدا. / The link expired. Ask for a new one.'; return; }
+  msg.textContent = 'الرابط سليم. اكتب كلمة السر الجديدة (نفس التي حفظتها في الخزنة). / Link OK. Type your new password (the one you saved in the vault).';
+  document.getElementById('form').style.display = 'block';
+})();
+async function go() {
+  var p1 = document.getElementById('p1').value, p2 = document.getElementById('p2').value;
+  if (p1.length < 6) { msg.textContent = 'كلمة السر 6 أحرف على الأقل. / Password must be at least 6 characters.'; return; }
+  if (p1 !== p2) { msg.textContent = 'كلمتا السر غير متطابقتين. / Passwords do not match.'; return; }
+  var r = await sb.auth.updateUser({ password: p1 });
+  msg.textContent = r.error ? ('خطأ / Error: ' + r.error.message) : 'تم حفظ كلمة السر الجديدة بنجاح. يمكنك إغلاق الصفحة. / Password saved. You can close this page.';
+}
+</script>
+</body>
+</html>
